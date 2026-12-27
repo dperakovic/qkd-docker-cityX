@@ -6,7 +6,7 @@ Scenario: an anonymised newly installed dark-fibre star in "city X" (distributio
 - **S1**: decoy-state BB84 links B–F → trusted hub A, key relay through A.
 - **S2**: one polarisation-entangled pair source + WDM at P (untrusted), direct BBM92 for all 15 user pairs.
 
-Repository: https://github.com/dperakovic/qkd-docker-cityX
+Repository: https://github.com/dperakovic/qkd-docker-cityX · Archived version 1.0.0: https://doi.org/10.5281/zenodo.25695147
 
 ## Services
 | Service | Function | Port | Code |
