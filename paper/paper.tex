@@ -21,9 +21,9 @@
 \noindent{\small\textit{Article}}\\[6pt]
 {\LARGE\bfseries Trusted-Node BB84 or One Shared Entangled-Photon Source? A Reproducible Containerized Simulation Study for a New Metropolitan Dark-Fibre Plant\par}
 \vspace{8pt}
-\noindent Ivan Cviti\'c\,$^{1,*}$, Dragan Perakovi\'c\,$^{1}$ and Josipa Bo\v{s}njak\,$^{1}$\\[3pt]
+\noindent Ivan Cviti\'c\,$^{1}$, Dragan Perakovi\'c\,$^{1,*}$ and Josipa Bo\v{s}njak\,$^{1}$\\[3pt]
 {\small $^{1}$ University of Zagreb, Faculty of Transport and Traffic Sciences, Vukeli\'ceva 4, 10000 Zagreb, Croatia\\
-$^{*}$ Correspondence: ivan.cvitic@fpz.unizg.hr}
+$^{*}$ Correspondence: dragan.perakovic@fpz.unizg.hr}
 \vspace{6pt}
 
 \noindent\textbf{Abstract:} An operator that has installed a new metropolitan dark-fibre plant must choose how to run quantum key distribution (QKD) on it. We ask which of two architectures to deploy on the same fibre: decoy-state BB84 links to a trusted hub (S1), or one shared source of entangled photon pairs whose wavelength channels give every user pair a direct BBM92 key without a trusted node (S2). Seven Docker services couple SeQUeNCe, QuNetSim and SimQN with new Monte Carlo, key-management and cost models. Both physical-layer models agree with analytical references within 8.4\% and 1.8\%. Detectors, timing and error correction are identical in both scenarios, and each scenario's operator settings are optimised. On an anonymised six-user plant with superconducting detectors, S1 delivered 0.50--0.80~Mbit/s per user pair and S2 0.18--0.45~Mbit/s with a 0.5-ns coincidence window. S1 sustained 1000 and S2 500 keys of 256 bits per second per pair. The estimated five-year cost was 1.5~M\$ for S1 and 2.8~M\$ for S2, whose six cryostats dominate. With uncooled avalanche detectors S1 still met moderate demand, whereas S2 did not. S2 is therefore the choice only where users cannot share a trusted node. Outputs were bit-identical across container and native runs.
