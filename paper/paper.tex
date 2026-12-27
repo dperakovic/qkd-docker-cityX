@@ -1,0 +1,447 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,amsmath,amssymb,multirow,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\setlength{\parskip}{3pt}
+\begin{document}
+%%HL1 On one newly installed metropolitan dark-fibre star, trusted-node BB84 and a single shared entangled-photon source were compared under identical detector, timing and error-correction assumptions, with both operators' settings optimised.
+%%HL2 With superconducting detectors both architectures served at least 500 keys per second to every user pair; the trusted-node hub delivered 1.8–2.7 times more key per user pair at about 55% of the five-year cost.
+%%HL3 A trusted-node-free network is worth its extra cost only where users cannot share a trusted node; it needs superconducting detectors at every site, and its rate depends on the coincidence window.
+%%HL4 Seven Docker services gave bit-identical results across container and native deployments, so an operator can rerun the comparison with its own plant data.
+%%ABBR BB84=Bennett–Brassard 1984 protocol; BBM92=Bennett–Brassard–Mermin 1992 protocol; CAPEX=capital expenditure; ETSI=European Telecommunications Standards Institute; EuroQCI=European Quantum Communication Infrastructure; InGaAs=indium gallium arsenide; KMS=key management system; OPEX=operating expenditure; OTP=one-time pad; QBER=quantum bit error rate; QKD=quantum key distribution; SNSPD=superconducting nanowire single-photon detector; SPAD=single-photon avalanche diode; TCO=total cost of ownership; WDM=wavelength-division multiplexing
+\noindent{\small\textit{Article}}\\[6pt]
+{\LARGE\bfseries Trusted-Node BB84 or One Shared Entangled-Photon Source? A Reproducible Containerized Simulation Study for a New Metropolitan Dark-Fibre Plant\par}
+\vspace{8pt}
+\noindent Ivan Cviti\'c\,$^{1,*}$, Dragan Perakovi\'c\,$^{1}$ and Josipa Bo\v{s}njak\,$^{1}$\\[3pt]
+{\small $^{1}$ University of Zagreb, Faculty of Transport and Traffic Sciences, Vukeli\'ceva 4, 10000 Zagreb, Croatia\\
+$^{*}$ Correspondence: ivan.cvitic@fpz.unizg.hr}
+\vspace{6pt}
+
+\noindent\textbf{Abstract:} An operator that has installed a new metropolitan dark-fibre plant must choose how to run quantum key distribution (QKD) on it. We ask which of two architectures to deploy on the same fibre: decoy-state BB84 links to a trusted hub (S1), or one shared source of entangled photon pairs whose wavelength channels give every user pair a direct BBM92 key without a trusted node (S2). Seven Docker services couple SeQUeNCe, QuNetSim and SimQN with new Monte Carlo, key-management and cost models. Both physical-layer models agree with analytical references within 8.4\% and 1.8\%. Detectors, timing and error correction are identical in both scenarios, and each scenario's operator settings are optimised. On an anonymised six-user plant with superconducting detectors, S1 delivered 0.50--0.80~Mbit/s per user pair and S2 0.18--0.45~Mbit/s with a 0.5-ns coincidence window. S1 sustained 1000 and S2 500 keys of 256 bits per second per pair. The estimated five-year cost was 1.5~M\$ for S1 and 2.8~M\$ for S2, whose six cryostats dominate. With uncooled avalanche detectors S1 still met moderate demand, whereas S2 did not. S2 is therefore the choice only where users cannot share a trusted node. Outputs were bit-identical across container and native runs.
+
+\noindent\textbf{Keywords:} quantum key distribution; network planning; trusted node; entangled photons; BBM92; wavelength multiplexing; key management; cost model; Docker; reproducibility
+
+\section{Introduction}
+Large-scale quantum computers threaten the public-key algorithms that protect most of today's communication, and data recorded now may be decrypted later. Quantum key distribution (QKD) establishes keys with security based on physical principles rather than computational assumptions~\cite{bb84orig,bb84,scarani2009,pirandola2020}. Deployed metropolitan QKD networks~\cite{secoqc,tokyo,cambridge} mostly combine prepare-and-measure links with trusted nodes that relay keys hop by hop, so every relay learns the keys it forwards~\cite{mehic2020,dervisevic2025,kong2024}. Entanglement-based QKD~\cite{ekert1991,bbm92} offers an alternative: one source of polarisation-entangled photon pairs, shared by wavelength-division multiplexing (WDM), gives every pair of users a direct key without any trusted node~\cite{wengerowsky2018,joshi2020}. National networks deployed within the European Quantum Communication Infrastructure (EuroQCI)~\cite{euroqci} face this choice whenever new fibre is laid.
+
+This paper answers one planning question:
+
+\textit{On the same newly installed metropolitan dark-fibre plant, should an operator deploy trusted-node BB84 (S1) or a single shared entangled-photon source (S2)?}
+
+
+The answer depends on four sub-questions, which structure the paper:
+\begin{itemize}
+\item \textbf{RQ1.} What key rate does each architecture give every user pair when all pairs are served at once?
+\item \textbf{RQ2.} Can each serve the key demand of encryptors, and what happens when a component fails?
+\item \textbf{RQ3.} What does each cost to build and run over five years?
+\item \textbf{RQ4.} How do the answers change with timing resolution, detector technology and the number of users?
+\end{itemize}
+The two architectures also differ in their trust assumptions, which are not a matter of simulation: in S1 the hub learns every key, in S2 no site does. We therefore ask what S2's freedom from a trusted node costs in key rate and money.
+
+A fair comparison needs models of photon statistics and detectors, post-processing and relay, key management and cost, with the same hardware assumptions on both sides. No single simulator covers these layers. SeQUeNCe models photonic components and protocols with discrete events~\cite{sequence}, QuNetSim protocol and application logic~\cite{qunetsim}, SimQN topology and routing~\cite{simqn}, and QKDNetSim key management in ns-3~\cite{qkdnetsim,qkdnetsimplus}; none models a multi-user network with a shared entangled-photon source. Combining tools by hand makes results hard to reproduce~\cite{cvitic2024,cvitic2025multi,bajpai2019,chung2025}. We therefore couple existing simulators with two new models in containerized services.
+
+The contributions are:
+\begin{enumerate}
+\item An answer to the planning question for an anonymised six-user plant, with the conditions under which each architecture is preferable (Section~\ref{sec:disc}, Table~\ref{tab:decision}).
+\item A comparison that holds detectors, timing resolution and error correction equal across scenarios, optimises each scenario's operator settings (signal intensity in S1; the source's pair rate in S2), and tests the result against timing resolution, detector class and network size (Sections~\ref{sec:rates}--\ref{sec:cost}).
+\item A validated Monte Carlo model of a wavelength-multiplexed BBM92 network that includes accidental coincidences between channels, detector dead time, timing jitter and chromatic dispersion (Sections~\ref{sec:l1s} and~\ref{sec:val}).
+\item A containerized pipeline of seven services whose outputs were bit-identical across container and native deployments, so that an operator can repeat the study with its own plant data (Sections~\ref{sec:arch} and~\ref{sec:reprores}); code and data are available at \url{https://github.com/dperakovic/qkd-docker-cityX}.
+\end{enumerate}
+
+\section{Related Work}
+\textbf{Trusted nodes and entanglement-based multi-user networks.} In trusted-node networks a key is transported by one-time-pad (OTP) encryption with the link keys of each hop, so every intermediate node learns it~\cite{mehic2020,dervisevic2025}. Wengerowsky et al.\ showed that one broadband source of polarisation-entangled photons, demultiplexed into wavelength channel pairs, gives four users simultaneous pairwise keys~\cite{wengerowsky2018}; Joshi et al.\ extended this to a fully connected eight-user metropolitan network in which each user needs one fibre, one polarisation analysis module with passive basis choice and two detectors~\cite{joshi2020}. Such a network forms a physical star around the source, the same shape as many new metropolitan fibre plants. Deployed entanglement-based links resolve coincidences to about 100~ps when chromatic dispersion is compensated~\cite{neumann2022}, and without compensation dispersion broadens the coincidence peak to about 300~ps over 22~km of fibre, while SNSPD jitter is about 35~ps~\cite{selimovic2026}. Sources bright enough for key generation beyond 1~Gbit/s have been demonstrated~\cite{neumann2022quantum}. These timing figures matter for any comparison with S2, because accidental coincidences grow with the coincidence window (Section~\ref{sec:sens}).
+
+\textbf{Simulators.} Besides the tools named above, NetSquid~\cite{netsquid} and QuISP~\cite{quisp} model entanglement networks with high physical fidelity, and large-scale QKD network simulation and emulation have been reported~\cite{dervisevic2024,mehic2025}. We model the shared-source network with a dedicated Monte Carlo service validated against the analysis of Ma, Fung and Lo~\cite{ma2007}. Standardised key-delivery interfaces such as ETSI GS QKD 014 define REST access to keys~\cite{etsi014}.
+
+\textbf{Cost.} Alléaume et al.\ formulated QKD network cost as the cost of link equipment and nodes and optimised topology under it~\cite{alleaume2009}. Recent planning studies use per-link costs of the order of 200~k\$ for a discrete-variable QKD link~\cite{tasdighi2026} or size national networks from explicit assumptions~\cite{raubitzek2026}. SNSPD systems cost of the order of $10^5$~\$ and avalanche-photodiode systems about $10^3$~\$~\cite{pittaluga2024}; one comparison priced an SNSPD system at 200~k\$ and a photon-pair source at 35~k\$~\cite{vanhaagen2026}. Because published prices are scarce, we state every price and assumption and report low--high ranges.
+
+\textbf{Reproducibility.} Containers package software environments for consistent execution across hosts~\cite{merkel2014,boettiger2015,kurtzer2017}; networking research additionally needs documented inputs, parameters and random seeds~\cite{bajpai2019}. An end-to-end planning platform with analytical link models has been validated against published QKD implementations~\cite{cvitic2026qr}.
+
+\section{Materials and Methods}
+\subsection{Plant and scenarios}\label{sec:scen}
+EuroQCI networks protect governmental institutions, data centres and critical infrastructure and operate under EU and national security rules~\cite{euroqci,euroqcipsi,cefeuroqci}, so site identities and fibre routes may be sensitive. We consider a newly installed dark-fibre plant in a city referred to as X and withhold its site names and locations; the arm lengths are used as they are, because they determine the results. The plant is a physical star: every route starts at one distribution point P. Six user sites A--F are reached over arms of 0 (A is co-located with P), 0.6, 1.065, 8.823, 8.946 and 13.61~km. A separate 12.3-km segment is identical in both scenarios and omitted. All 15 user pairs request keys. Two architectures use the same fibre (Figure~\ref{fig:scen}):
+\begin{itemize}
+\item \textbf{S1 (trusted-node BB84).} Site A is a hub: five decoy-state BB84 links run from transmitters at B--F to five receivers at A, each with active basis choice and two detectors, all detectors in one cryostat. Keys for pairs without A are relayed through A, which is a trusted node.
+\item \textbf{S2 (one shared entangled-photon source).} A source of polarisation-entangled photon pairs and a WDM unit sit at P. Every user pair owns one pair of wavelength channels; each user receives its five channels on one fibre and measures them with one polarisation analyser and two detectors, as in~\cite{joshi2020}; we model the basis choice as active, like S1's receivers. Every pair obtains its key directly (BBM92); P holds no key.
+\end{itemize}
+Every site runs a key-management system (KMS) and an encryptor. Fibre is already installed and identical in both scenarios, so it is excluded from cost.
+
+\textbf{Fairness rules.} Both scenarios use the same detector class, fibre attenuation, misalignment error (1.5\%) and error-correction efficiency ($f_{\mathrm{EC}}=1.16$), and both key rates are asymptotic. Each scenario's operator settings are chosen for the largest total key rate of the network: the signal intensity in S1 (set to $\mu=0.5$ in the simulation, close to the optimum of 0.6--0.7 for these links) and the pair rate of the source in S2. S2's coincidence window is set to 0.5~ns, wide enough for the dispersion of the longest pair, and the timing resolution of both scenarios is varied in the sensitivity analysis (Section~\ref{sec:variants}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_scenarios.pdf}
+\caption{Element architecture of the two scenarios on the same dark-fibre star (schematic positions; labels give arm lengths). (a) S1: decoy-state BB84 transmitters (Tx) at B--F, five receivers (Rx) and the key relay at the trusted hub A. (b) S2: one entangled-pair source with WDM at the distribution point P, one BBM92 receiver per user. Every site has a KMS and an encryptor that obtains keys over an ETSI GS QKD 014-style interface; KMS--KMS classical links are not drawn.}
+\label{fig:scen}
+\end{figure}
+
+\subsection{Framework}\label{sec:arch}
+Seven services are defined in one \texttt{docker-compose.yml} file and connected by a bridge network; each is a FastAPI application (Figure~\ref{fig:arch}). L1 (S1 physical layer, SeQUeNCe) and L1S (S2 physical layer, Monte Carlo) start with the containers. L1 posts its link results to L2 (QuNetSim), which computes secret key rates and asks L3 (SimQN) for the paths of the S1 requests; L2 then executes and verifies the key relay and starts the KMS service, which waits for L1S and triggers the analysis service. An extension with quantum memories (L1E, Appendix~\ref{app:l1e}) runs in parallel. All intermediate results are CSV or JSON files on a shared volume. All images derive from one base image with SeQUeNCe~1.3.1, QuNetSim~0.1.3, SimQN 0.2.3 and the Python scientific stack; because the build host had no access to a public registry, the base image was created with \texttt{docker import} from a root file system with locked packages. One command (\texttt{docker compose up}) runs the pipeline. The code, the anonymised topology, the outputs of all runs and their hashes are available at \url{https://github.com/dperakovic/qkd-docker-cityX}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_architecture.pdf}
+\caption{Functional architecture of the containerized framework. Numbered arrows: REST calls that hand over each stage (1, \texttt{/process}; 2, \texttt{/route}; 3, \texttt{/relay}; 4, \texttt{/run}; 5, \texttt{/render}); vertical arrows: reads and writes on the shared volume.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{S1 model: BB84 links, key rate, paths and relay}\label{sec:l1}
+For each BB84 link, L1 runs SeQUeNCe's BB84 between two \texttt{QKDNode}s for 20~ms of simulated time with 256-bit key blocks and five seeds (Table~\ref{tab:params}). Channel loss is $\alpha L+\ell_{\mathrm{ins}}$ with $\alpha=0.2$~dB/km and $\ell_{\mathrm{ins}}=1$~dB. L1 records the sifted key rate and QBER $E_\mu$ with 95\% confidence intervals (Student's $t$), and a 1--100~km sweep is compared with the analytical sifted rate $R^{\mathrm{th}}_{\mathrm{sift}}=\tfrac12 f Q_\mu g$, where $Q_\mu = Y_0 + 1-e^{-\mu\eta}$, $\eta=10^{-(\alpha L+\ell_{\mathrm{ins}})/10}\eta_d$, $Y_0 = 2d/f$ for dark-count rate $d$, and $g=1/(1+fQ_\mu\tau_d/2)$ is the throughput of two non-paralysable detectors with dead time $\tau_d$.
+
+SeQUeNCe's BB84 uses one intensity, so L2 estimates the decoy-state key rate~\cite{lo2005,ma2005,gllp} from the simulated gain and QBER and the single-photon terms an ideal decoy estimate would give:
+\begin{equation}
+R_{\mathrm{sec}} = \tfrac{1}{2} f \left[ g' Q_1\bigl(1-H_2(e_1)\bigr) - f_{\mathrm{EC}}\, Q_\mu H_2(E_\mu) \right],\qquad Q_\mu = \frac{2R_{\mathrm{sift}}}{f},
+\label{eq:skr}
+\end{equation}
+with $Q_1 = (Y_0+\eta)\mu e^{-\mu}$, $e_1=(Y_0/2+e_d\eta)/(Y_0+\eta)$, $H_2$ the binary entropy, and $g'$ the ratio of the simulated to the unsaturated gain, so that dead time reduces single-photon detections too. L3 builds the SimQN topology and computes each request's path with Dijkstra's algorithm on $1/R_{\mathrm{sec}}$ (on a star every request has one path). L2 executes the OTP relay in QuNetSim, five 256-bit keys per request, and compares the destination's key bit by bit with the source key; link key pools are pseudo-random, so the relay verifies protocol and orchestration, not secrecy. The capacity of each request is the minimum over its links of the link key rate divided by the number of requests sharing the link.
+
+\subsection{S2 model: Monte Carlo simulation of a shared-source BBM92 network}\label{sec:l1s}
+L1S divides time into coincidence windows of width $\tau_c$. Each user pair $(i,j)$ owns one channel pair of the source; in each window the channel emits $n$ photon pairs with the thermal two-mode statistics $P(n)=(n+1)\lambda^n/(1+\lambda)^{n+2}$, where $2\lambda$ is the mean number of pairs per window~\cite{ma2007}. Every user has one analyser with active basis choice and two threshold detectors that receives the photons of all five channels addressed to that user. When both users measure in the same basis, the $n$ pairs give $k\sim\mathcal{U}\{0,\dots,n\}$ photons with one outcome and $n-k$ with the other at both ends; the second user's photons are flipped with probability $e_d$; in different bases the outcomes are independent. Each photon is detected with the transmittance of its arm, $10^{-(\alpha L_{\mathrm{arm}}+1.5\,\mathrm{dB})/10}\eta_d$ (0.5~dB connectors, 1~dB WDM unit). Timing spread is represented by the share of the coincidence peak inside the window, $p_{ij}=\mathrm{erf}\bigl(\tau_c/(2\sqrt2\,\sigma_{ij})\bigr)$, where the peak's full width at half maximum is $\sqrt{2j_d^2 + (D\,\Delta\lambda\,(L_i+L_j))^2}$ for detector jitter $j_d$, dispersion $D=18$~ps/(nm~km) and channel width $\Delta\lambda=0.8$~nm (100-GHz grid)~\cite{selimovic2026}; a photon outside the window is registered in the next window with a random outcome. Dark counts and non-paralysable dead time are added per detector, and a double click gives a random bit. A coincidence of $i$ and $j$ is a window in which both register an event; an event that coincides with more than one partner is discarded, so no raw bit enters two keys. The key rate of each pair is $R_{ij}=R_{\mathrm{sift},ij}[1-f_{\mathrm{EC}}H_2(E_{ij})-H_2(E_{ij})]$~\cite{bbm92,ma2007}. One source has one pump power, so one pair rate applies to all channels. For each coincidence window the pair rate is scanned in factors of two and the value with the largest total key rate is kept; the main case uses $\tau_c=0.5$~ns, which covers the dispersion of the longest pair. The simulation is event-driven: only non-empty windows and dark counts are generated, and each user's basis in a window is a keyed hash of the window index. Main cases run five seeds of 40~ms (SNSPD) or 1~s (InGaAs SPAD).
+
+\subsection{Variants: timing resolution, detector class and network size}\label{sec:variants}
+Three variations test the robustness of the answer. (i) \emph{Timing resolution}: S2 is simulated with coincidence windows of 0.25--12.5~ns; S1 is evaluated at a pulse rate of 80~MHz (simulated) and 1~GHz. (ii) \emph{Detector class}: both scenarios are evaluated with SNSPDs and with free-running InGaAs SPADs (Table~\ref{tab:params}). (iii) \emph{Network size}: S2 is simulated for 2--10 users on arms drawn cyclically from the plant, with the pair rate re-optimised; S1 is approximated by the mean link rate divided by the $N-1$ requests sharing each hub link. S1 variants other than the simulated case use the analytical model of Section~\ref{sec:l1} with dead time and the signal intensity optimised; at 80~MHz with SNSPDs it agreed with the simulated pipeline within 8.5\% per pair (mean absolute deviation).
+
+\begin{table}[t]
+\centering\small
+\caption{Model parameters. Values without a reference are assumptions.}
+\label{tab:params}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Parameter & Value & Note \\
+\midrule
+SNSPD: efficiency; dark counts; dead time & 0.8; 100~s$^{-1}$; 20~ns & both scenarios \\
+SNSPD: jitter (FWHM) & 35~ps & \cite{selimovic2026} \\
+InGaAs SPAD: efficiency; dark counts; dead time & 0.2; 500~s$^{-1}$; 10~$\mu$s & variant \\
+InGaAs SPAD: jitter (FWHM) & 150~ps & variant \\
+Misalignment error $e_d$; error correction $f_{\mathrm{EC}}$ & 1.5\%; 1.16 & both scenarios \\
+Fibre attenuation; dispersion & 0.2~dB/km; 18~ps/(nm~km) & \cite{selimovic2026} \\
+S1: pulse rate; signal intensity & 80~MHz (1~GHz); 0.5 & optimised in variants \\
+S1: insertion loss per link; simulated time & 1~dB; 20~ms $\times$ 5 seeds & \\
+S2: coincidence window & 0.5~ns (0.25--12.5~ns variant) & \\
+S2: insertion loss per arm & 0.5~dB + 1~dB & connectors + WDM unit \\
+S2: pair statistics; pair rate & thermal; optimised & \cite{ma2007} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Key management}\label{sec:kmsm}
+The KMS service represents one KMS per site. It simulates, in steps of 1~s over 600~s, key buffers of 10~Mbit that fill at the key rate minus 256~bit/s for authentication, and an encryptor per user pair that requests Poisson-distributed numbers of 256-bit keys. In S1 a key for a pair without A consumes one key from each of the two link buffers and passes through the hub's KMS; in S2 each pair draws from its own buffer. The service reports the share of requests served for demands of 1--5000 keys/s per pair and two 120-s failures: an outage of the quantum layer at the hub (S1) or source (S2), during which buffers stop filling, and an outage of the hub's KMS in S1, during which no key can be relayed. It exposes \texttt{status}, \texttt{enc\_keys} and \texttt{dec\_keys} endpoints modelled on ETSI GS QKD 014~\cite{etsi014}, through which both encryptors of every pair request two keys at the end of each run; the key material is pseudo-random.
+
+\subsection{Cost model}\label{sec:costm}
+The analysis service estimates capital expenditure (CAPEX), operating expenditure (OPEX) and five-year total cost of ownership (TCO, undiscounted) from low, central and high prices (Table~\ref{tab:prices}). S1 needs five BB84 transmitters, five receivers at A with ten detectors (one 10-channel SNSPD system or five two-detector SPAD units), physical protection of the hub and six KMSs. S2 needs one source, one WDM unit and, at each of six sites, a receiver with two detectors (one SNSPD system or SPAD unit), time tagging and synchronisation, and a KMS. Integration adds 10--25\% of equipment cost. OPEX comprises maintenance (8--15\% of hardware per year), electricity of cryostat compressors (1.5--3.5~kW each) or SPAD units (0.03--0.1~kW), at 0.15--0.30~\$/kWh, and, in S1, guarding and audit of the hub. Encryptors are needed in both scenarios and are not counted. Cost per unit of key is the TCO divided by the total key rate of the network.
+
+\begin{table}[t]
+\centering\small
+\caption{Component prices of the cost model in k\$ (low / central / high).}
+\label{tab:prices}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Component & Price (k\$) & Source \\
+\midrule
+SNSPD system, 4 channels, one cryostat & 100 / 200 / 250 & \cite{vanhaagen2026}; range after~\cite{pittaluga2024} \\
+Additional SNSPD channel in the same cryostat & 5 / 10 / 20 & assumption \\
+InGaAs SPAD unit, two detectors & 15 / 25 / 50 & assumption \\
+Entangled photon-pair source & 35 / 35 / 150 & \cite{vanhaagen2026}; upper value assumed \\
+BB84 transmitter & 40 / 60 / 100 & assumption, consistent with~\cite{tasdighi2026} \\
+Receiver optics and electronics, per receiver & 10 / 20 / 40 & assumption \\
+WDM unit (30 channels) & 5 / 10 / 20 & assumption \\
+Time tagging and synchronisation, per S2 user & 10 / 15 / 30 & assumption \\
+KMS server and security module, per site & 10 / 25 / 50 & assumption \\
+Hub protection, S1 (CAPEX; per year) & 20 / 50 / 100; 10 / 20 / 40 & assumption \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reproducibility protocol}\label{sec:repro}
+The pipeline was executed (A) as containers without resource limits, (B) as containers limited to one CPU and 2~GB per service, and (C) natively, from the same code and parameters. SHA-256 hashes of all simulation, key-management and cost-input outputs were compared (relay wall-clock time excluded). Peak memory was sampled every 2~s with \texttt{docker stats} (A, B) and as summed resident memory of all Python processes (C). All runs used one host (two virtual CPUs, Linux, Docker Engine 29.10.2), so the test covers determinism and deployment independence on that host, not portability across platforms.
+
+\subsection{Use of generative AI}
+The research question, the two scenarios and the containerized framework are the authors' work; the authors developed the first version of the framework before this study. During the revision that led to this article, the authors used Claude Opus 5.5 (Anthropic) as an assistant: to review the earlier manuscript and code, which revealed errors that were then corrected; to implement, to the authors' specification, the shared-source Monte Carlo model, the key-management service, the cost model and the changes to the existing services; to run the simulations; to search the literature; and to draft and edit text and figures. Scenario definitions, anonymisation, parameter values, price assumptions and the comparison rules were set or approved by the authors. The authors reviewed the code, checked the results against analytical references and the cited sources, edited the text, and take full responsibility for the content of the publication.
+
+\section{Results}
+\subsection{Validation of the physical-layer models}\label{sec:val}
+Figure~\ref{fig:val}a compares the L1 sweep with the analytical BB84 model. The simulated sifted rate lies 8.4\% below the model at 1~km and within 2.7\% from 20 to 100~km (mean absolute deviation 3.5\% up to 80~km), with 95\% confidence intervals of 0.1--2\%. The deviation at short distance, where the detectors are most saturated, reflects SeQUeNCe's detector recovery being slightly stricter than the non-paralysable model. The simulated QBER (1.3--1.5\%) stays close to the misalignment error. Figure~\ref{fig:val}b validates the L1S model for one channel pair with the source in the middle of a 0--100~km link: the sifted rate agrees with the analytical gain of Ma, Fung and Lo within 0.1--1.8\%, and the QBER within the confidence intervals at every length.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_val.pdf}
+\caption{Validation of the physical-layer models: sifted key rate (left) and QBER (right), mean $\pm$ 95\% confidence interval. (a, top) L1, SeQUeNCe BB84 (five seeds) versus the analytical model with dead time. (b, bottom) L1S, one channel pair with the source in the middle (five seeds, no dead time) versus Ma, Fung and Lo~\cite{ma2007}.}
+\label{fig:val}
+\end{figure}
+
+\subsection{Key rate per user pair (RQ1)}\label{sec:rates}
+Table~\ref{tab:links} lists the five S1 links. With SNSPDs, their secret key rates were 2.48--4.01~Mbit/s, and the QuNetSim relay delivered and verified all 75 requested keys. Since each hub link carries five requests, an S1 pair received 0.50--0.80~Mbit/s with all 15 pairs active (9.03~Mbit/s in total; Figure~\ref{fig:pairs}a, Table~\ref{tab:pairs}). In S2 the optimal pair rate was 12.8~million pairs per second per channel pair; each analyser registered 16--27~million events per second, and the pairs received 0.18--0.45~Mbit/s at a QBER of 4.7--5.0\% (4.68~Mbit/s in total). S1 thus delivered 1.8--2.7 times more key per pair. The ratio is largest for the pairs between the three longest arms (D, E, F), where both photons cross long arms and dispersion leaves 93\% of the coincidence peak inside the window, whereas in S1 these pairs are limited only by the hub link of the longer arm.
+
+\begin{table}[t]
+\centering\small
+\caption{S1 BB84 links from the hub A, SNSPD, 80~MHz (mean $\pm$ 95\% CI over five seeds; identical in runs A, B and C).}
+\label{tab:links}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Link & $L$ (km) & Loss (dB) & $R_{\mathrm{sift}}$ (Mbit/s) & QBER (\%) & $R_{\mathrm{sec}}$ (Mbit/s)\\
+\midrule
+A--B & 0.600 & 1.12 & 8.017 $\pm$ 0.018 & 1.43 $\pm$ 0.03 & 4.010 \\
+A--C & 1.065 & 1.21 & 7.927 $\pm$ 0.025 & 1.43 $\pm$ 0.02 & 3.954 \\
+A--D & 8.823 & 2.76 & 6.295 $\pm$ 0.004 & 1.42 $\pm$ 0.05 & 2.977 \\
+A--E & 8.946 & 2.79 & 6.277 $\pm$ 0.026 & 1.42 $\pm$ 0.07 & 2.966 \\
+A--F & 13.610 & 3.72 & 5.392 $\pm$ 0.017 & 1.42 $\pm$ 0.03 & 2.484 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Key rate per user pair with all 15 pairs served concurrently, SNSPD: S1 (trusted relay via A, equal sharing of link key) and S2 (one shared source, 0.5-ns window, mean $\pm$ 95\% CI over five seeds).}
+\label{tab:pairs}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{S1} & \multicolumn{3}{c}{S2} & \\
+Pair & Hops & kbit/s & kbit/s & QBER (\%) & In window (\%) & S1/S2 \\
+\midrule
+A--B & 1 & 802 & 447 $\pm$ 6 & 4.9 & 100 & 1.8 \\
+A--C & 1 & 791 & 436 $\pm$ 15 & 5.0 & 100 & 1.8 \\
+A--D & 1 & 595 & 327 $\pm$ 13 & 5.0 & 100 & 1.8 \\
+A--E & 1 & 593 & 334 $\pm$ 8 & 4.9 & 100 & 1.8 \\
+A--F & 1 & 497 & 282 $\pm$ 10 & 4.8 & 100 & 1.8 \\
+B--C & 2 & 791 & 426 $\pm$ 14 & 5.0 & 100 & 1.9 \\
+B--D & 2 & 595 & 328 $\pm$ 7 & 4.9 & 100 & 1.8 \\
+B--E & 2 & 593 & 325 $\pm$ 9 & 4.9 & 100 & 1.8 \\
+B--F & 2 & 497 & 267 $\pm$ 7 & 5.0 & 99 & 1.9 \\
+C--D & 2 & 595 & 316 $\pm$ 12 & 4.9 & 100 & 1.9 \\
+C--E & 2 & 593 & 319 $\pm$ 6 & 4.9 & 100 & 1.9 \\
+C--F & 2 & 497 & 265 $\pm$ 9 & 4.9 & 99 & 1.9 \\
+D--E & 2 & 593 & 242 $\pm$ 10 & 4.7 & 98 & 2.5 \\
+D--F & 2 & 497 & 181 $\pm$ 7 & 5.0 & 93 & 2.7 \\
+E--F & 2 & 497 & 187 $\pm$ 8 & 4.9 & 93 & 2.7 \\
+\midrule
+Total & & 9026 & 4682 & & & 1.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_pairs.pdf}
+\caption{(a) Key rate per user pair with all 15 pairs served at once, SNSPD (S2: mean $\pm$ 95\% CI over five seeds). (b) Mean key rate per pair versus the number of users $N$: S2 simulated with the pair rate re-optimised for each $N$; S1 approximated as the mean link rate divided by $N-1$.}
+\label{fig:pairs}
+\end{figure}
+
+\subsection{Sensitivity to timing, detectors and network size (RQ4)}\label{sec:sens}
+Figure~\ref{fig:sens} and Table~\ref{tab:configs} show how the total key rate depends on timing resolution and detector class. With SNSPDs, S2's total rate fell from 5.71~Mbit/s with a 0.25-ns window to 3.17 (1~ns), 1.59 (2.5~ns) and 0.41~Mbit/s (12.5~ns): accidental coincidences grow with the window, so a coarse window understates S2 more than tenfold. S1 rose from 9.0 to 47~Mbit/s when its pulse rate rose from 80~MHz to 1~GHz. With InGaAs SPADs both scenarios were limited by the 10-$\mu$s dead time: S1 still delivered 0.16--0.21~Mbit/s (11--14~kbit/s per pair, 40--52 keys/s), whereas S2 delivered at most 6~kbit/s in total and 0.29~kbit/s for the worst pair, barely more than authentication consumes. With SNSPDs, S2's total rate stayed between 3.8 and 6.4~Mbit/s for 2--10 users, so its mean rate per pair fell from 0.89~Mbit/s ($N=4$) to 0.14~Mbit/s ($N=10$), roughly as $1/N^2$; in S1 it falls roughly as $1/N$ (Figure~\ref{fig:pairs}b).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_sens.pdf}
+\caption{Total network key rate versus timing resolution (S1: pulse period; S2: coincidence window) for both detector classes. S2 values are simulated with the pair rate optimised at each point; S1 at 12.5~ns with SNSPD is simulated, the other S1 points use the analytical model. Dotted line: key needed for 20 keys/s for each of the 15 pairs plus authentication.}
+\label{fig:sens}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Configurations compared (six users, 15 pairs). Maximum demand: upper bound, from the key rate, on the number of 256-bit keys per second that the worst pair can sustain after authentication (256~bit/s); the KMS simulation (Section~\ref{sec:kms}) gives the demand served in full with finite buffers.}
+\label{tab:configs}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Configuration & Total (Mbit/s) & Per pair (kbit/s) & Max. demand (keys/s) & Source \\
+\midrule
+S1: SNSPD, 80 MHz & 9.03 & 497--802 & 1940 & simulated \\
+S1: SNSPD, 1 GHz & 47.3 & 2831--3734 & 11057 & model \\
+S1: InGaAs SPAD, 80 MHz & 0.165 & 10.6--11.6 & 40 & model \\
+S1: InGaAs SPAD, 1 GHz & 0.207 & 13.7--14 & 52 & model \\
+S2: SNSPD, 0.5 ns & 4.68 & 181--447 & 707 & simulated \\
+S2: InGaAs SPAD, 1 ns & 0.00594 & 0.291--0.518 & 0 & simulated \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Key management and failures (RQ2)}\label{sec:kms}
+With every pair requesting the same number of 256-bit keys per second, S1 served at least 99\% of every pair's requests up to 1000 keys/s per pair (256~kbit/s) and S2 up to 500 keys/s (Figure~\ref{fig:kms}). At 1000 keys/s S2 served 97\% of all requests (worst pair 77\%); at 2000 keys/s S1 served 99\% (worst pair 97\%). In S1 two thirds of the keys pass through the hub's KMS, and the hub knew all keys of all 15 pairs. During a 120-s outage of the quantum layer at a demand of 20 keys/s per pair, 10-Mbit buffers bridged the outage completely in both scenarios; with 1-Mbit buffers S2 still served all requests, because its 15 pair buffers hold three times more key in total than S1's five link buffers, which served 86.5\%. An outage of the hub's KMS in S1 stopped all relayed pairs for its full duration regardless of buffer size (86.7\% of requests served, worst pair 79\%); in S2 the failure of one site's KMS would affect only that site's five pairs (not simulated). Over the ETSI GS QKD 014-style interface, both encryptors of each pair obtained identical keys (30 of 30).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.5\textwidth]{fig_kms.pdf}
+\caption{Share of encryptor key requests served by the KMS versus demand per user pair (SNSPD; 600~s; 10-Mbit buffers; 256~bit/s for authentication): all requests (solid) and the worst pair (dashed).}
+\label{fig:kms}
+\end{figure}
+
+\subsection{Cost (RQ3)}\label{sec:cost}
+Figure~\ref{fig:cost} and Table~\ref{tab:cost} summarise the cost model. With SNSPDs, S1 required 0.99~M\$ of CAPEX and 105~k\$/yr of OPEX (five-year TCO 1.52~M\$), and S2 1.85~M\$ and 187~k\$/yr (TCO 2.78~M\$). The difference of 1.26~M\$ comes mostly from detectors (0.94~M\$ of CAPEX plus their electricity and maintenance): S1 places all ten detectors in one cryostat at the hub (0.26~M\$), while S2 needs a cryostat at each of six sites (1.2~M\$, 65\% of its CAPEX), which also raises electricity and maintenance. Per unit of key, S1 cost 0.17~k\$ per kbit/s (0.08--0.35) and S2 0.59~k\$ (0.28--1.08). InGaAs SPADs lower S1's TCO to 1.27~M\$ and S2's to 0.92~M\$, but S2 with SPADs cannot serve even one key per second to its worst pair, so it is not a viable configuration; S1 with SPADs is the cheapest configuration that meets moderate demand. The absolute low--high ranges of S1 and S2 overlap, but S1 is cheaper at every price level, because the two scenarios share most price assumptions.
+
+\begin{table}[t]
+\centering\small
+\caption{Indicative cost (six users; k\$; central prices, low--high range in parentheses). Fibre and encryptors excluded.}
+\label{tab:cost}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & S1 SNSPD & S1 InGaAs & S2 SNSPD & S2 InGaAs \\
+\midrule
+Transmitters / pair source and WDM & 300 & 300 & 45 & 45 \\
+Receiver optics & 100 & 100 & 120 & 120 \\
+Detectors & 260 & 125 & 1200 & 150 \\
+Time tagging and synchronisation & -- & -- & 90 & 90 \\
+KMS (6 sites) & 150 & 150 & 150 & 150 \\
+Trusted-node protection & 50 & 50 & -- & -- \\
+Integration and commissioning & 129 & 109 & 241 & 83 \\
+\midrule
+CAPEX & 989 (506--1838) & 834 (446--1688) & 1846 (902--2988) & 638 (341--1488) \\
+OPEX per year & 105 (47--255) & 88 (41--229) & 187 (77--414) & 56 (25--180) \\
+Five-year TCO & 1516 (742--3111) & 1273 (650--2832) & 2780 (1289--5056) & 918 (466--2388) \\
+TCO per kbit/s of key & 0.17 (0.082--0.34) & 7.7 (3.9--17) & 0.59 (0.28--1.1) & 155 (78--402) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_cost.pdf}
+\caption{(a) CAPEX by component at central prices (whisker: low--high range of the total). (b) Five-year TCO per kbit/s of total network key rate (logarithmic scale; whisker: low--high price range). Hatched bars: InGaAs SPAD variants.}
+\label{fig:cost}
+\end{figure}
+
+\subsection{Reproducibility and overhead}\label{sec:reprores}
+SeQUeNCe's BB84 draws basis and bit choices from the global NumPy generator, components without an owner node fall back to an unseeded \texttt{default\_rng()}, and the kernel uses Python's \texttt{random} module; in an earlier configuration, seeding only the two \texttt{QKDNode}s had produced sifted rates that differed by up to 1.1\% between repeated runs. All three sources were therefore seeded from the link seed, the fallback generator was replaced by monkey-patching \texttt{sequence.kernel.entity.default\_rng} (which may break with future versions), and SeQUeNCe's entanglement protocol, which stopped on a timing assertion when started from a web-service thread, was run in a separate process. Table~\ref{tab:overhead} summarises run time and memory. All three deployments produced identical output hashes. The containerized pipeline took 1627~s (A) and 1625~s (B) end to end, 6\% longer than the native run (1539~s); the critical path was the S1 link simulation L1 (1500--1572~s), which runs in parallel with L1S and L1E on the two virtual CPUs of the host, so the differences reflect contention between concurrent services as much as container overhead. Limiting every service to one CPU and 2~GB (B) neither slowed the pipeline nor changed any output, because each simulator is single-threaded. Peak memory of all containers was 1.10~GB (A and B), against 1.37~GB summed resident memory natively, which counts shared libraries once per process. Container start-up took 2.1--2.3~s.
+
+\begin{table}[t]
+\centering\small
+\caption{Run time, memory and output equivalence of the three deployments on the same host (single runs).}
+\label{tab:overhead}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & A: Docker & B: Docker, 1 CPU & C: native \\
+\midrule
+End-to-end time (s) & 1627 & 1625 & 1539 \\
+L1 (BB84, S1) run time (s) & 1572 & 1567 & 1500 \\
+L1S (BBM92 Monte Carlo, S2) run time (s) & 246 & 224 & 94 \\
+L1E (memory extension) run time (s) & 761 & 750 & 655 \\
+Start-up (s) & 2.3 & 2.1 & -- \\
+Peak memory, all services (GB) & 1.10 & 1.10 & 1.37 \\
+Output hashes identical to A & -- & yes & yes \\
+\bottomrule
+\multicolumn{4}{@{}p{11cm}}{\footnotesize Container end-to-end times include start-up and up to 2~s of completion polling; native memory is the summed resident memory of all Python processes.}
+\end{tabular}
+\end{table}
+
+\section{Discussion}\label{sec:disc}
+\textbf{Answer to the planning question.} Table~\ref{tab:decision} condenses the results into a decision guide. On this plant the trusted-node hub (S1) is the better choice whenever all users can accept the hub operator as trusted: it delivered 1.8--2.7 times more key per pair, sustained twice the encryptor demand and cost about 55\% as much over five years, and it remained usable with uncooled detectors. Its price is concentration of trust and failure: the hub learns every key, its physical protection becomes part of the security case, and its KMS is a single point of failure for two thirds of the pairs. The shared source (S2) is the only one of the two that needs no trusted node. With SNSPDs it met demands of up to 500 keys/s per pair, 25 times the 20 keys/s used in the failure scenarios, so for most encryptor rekeying policies its lower rate would not disqualify it; its cost does: freedom from a trusted node cost about 1.3~M\$ more over five years for six users, almost all of it in cryostats. S2 therefore suits user groups that cannot share a trusted operator, such as authorities from different organisations or states connected through EuroQCI segments, and only with superconducting detectors. Because both architectures use the same star of fibre, an operator can start with one and add the other, for example a trusted hub for most users and a shared source for a group that requires end-to-end trust.
+
+\begin{table}[t]
+\centering\small
+\caption{Decision guide for the six-user plant (SNSPD unless stated).}
+\label{tab:decision}
+\begin{tabular}{@{}p{3.3cm}p{5.4cm}p{5.4cm}@{}}
+\toprule
+Criterion & S1: trusted-node BB84 hub & S2: one shared entangled-photon source \\
+\midrule
+Trust & hub learns all 15 pairs' keys & no trusted node; source holds no key \\
+Key rate per pair & 0.50--0.80 Mbit/s & 0.18--0.45 Mbit/s (0.5-ns window) \\
+Demand served in full & up to 1000 keys/s per pair & up to 500 keys/s per pair \\
+Single points of failure & hub QKD and hub KMS (10 of 15 pairs relayed); each arm & source site P; each arm \\
+Low-cost detectors (InGaAs) & viable up to about 40 keys/s per pair & not viable \\
+Adding users & one link per user; rate per pair $\sim1/N$ & no new link; rate per pair $\sim1/N^2$ \\
+Five-year TCO (central) & 1.52 M\$ (1.27 M\$ with SPADs) & 2.78 M\$ \\
+Maturity & commercial systems, standardised interfaces & field trials~\cite{wengerowsky2018,joshi2020,neumann2022} \\
+\midrule
+Choose when & one operator is trusted by all users, or budget and rate dominate & users cannot share a trusted node and SNSPDs are affordable \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Why the coincidence window matters.} Evaluated with 12.5-ns time bins, the natural choice when matching S1's 80-MHz clock, S2 would appear 22 times slower than S1 (0.41 versus 9.0~Mbit/s) and correspondingly more expensive per unit of key. With a window matched to the timing spread, the gap shrinks to a factor of about two in rate and 3.5 in cost per unit of key. A shared entangled-photon source must therefore be evaluated with a window set by detector jitter and dispersion, and dispersion between the longest arms limits the pairs they connect. Conversely, S1 at a 1-GHz pulse rate would widen the gap again (Figure~\ref{fig:sens}), so the comparison is fair only at matched timing technology.
+
+\textbf{What the framework adds.} The comparison needed models at several layers, two of which (L1S and the KMS) were not available in any simulator. Containerization allowed them to be added beside SeQUeNCe, QuNetSim and SimQN without changing existing services, to run everything with one command and to verify by output hashes that the result does not depend on the deployment. An operator can replace the anonymised arm lengths with its own plant within its security perimeter, since all services run locally. Containers alone did not make the results reproducible: hidden random sources and the execution context had to be fixed explicitly. We recommend that multi-simulator QKD pipelines (i)~seed every random source, (ii)~run simulators in the main thread of their own process, (iii)~publish output hashes, (iv)~validate each layer against an analytical reference and (v)~pin the base image by digest.
+
+\textbf{Limitations.} (1)~All key rates are asymptotic; finite-key effects~\cite{tomamichel2012,lim2014}, after-pulsing and the duty cycle of commercial systems would lower absolute rates in both scenarios, so the absolute rates are upper bounds while the comparison rests on identical assumptions. (2)~S1's decoy-state rate combines simulated gain and QBER with ideal single-photon estimates. At the count rates reached here (about 8--13 million counts per second per detector in both scenarios), dead time makes detection depend on intensity, which standard decoy-state and BBM92 security analyses do not cover, and real SNSPDs also lose efficiency; both scenarios are affected alike, but the absolute rates at high flux are optimistic. (3)~The S2 model uses fixed windows rather than sliding coincidence windows, Gaussian timing spread, thermal multi-pair statistics and no WDM crosstalk or polarisation drift; dispersion compensation~\cite{neumann2022} would narrow the window further and favour S2. (4)~S1 variants other than the simulated case and the InGaAs parameters rest on analytical models and assumed detector data. (5)~Relay and KMS key material is pseudo-random and classical channels are noiseless. (6)~Most prices are assumptions; the absolute low--high cost ranges overlap. (7)~Reproducibility was tested on one host, and timings are single runs.
+
+\section{Conclusions}
+For a newly installed six-user metropolitan dark-fibre star, a reproducible simulation of seven containerized services answered which QKD architecture to deploy. With superconducting detectors, both a trusted-node BB84 hub and a single shared entangled-photon source served at least 500 keys of 256 bits per second to every user pair. The hub delivered 1.8--2.7 times more key per pair (0.50--0.80 versus 0.18--0.45~Mbit/s), sustained twice the demand and cost 1.5 instead of 2.8~M\$ over five years. It also remained viable with uncooled detectors, which the shared source did not. The shared source is the right choice only where users cannot share a trusted node, at the price of a cryostat at every site. The comparison depended strongly on the coincidence window, which must be matched to detector jitter and dispersion. Outputs were bit-identical across container and native deployments on one host. Future work will add finite-key and device-specific models, simulate hybrid plants that combine a trusted hub with a shared source, model dispersion compensation and WDM crosstalk, repeat the reproducibility test across hosts and apply the framework to operator data within its security perimeter.
+
+\appendix
+\section{Extension: quantum memories and entanglement swapping at the hub}\label{app:l1e}
+As an outlook towards repeater-based networks, L1E replaces the S1 hub by a quantum router: SeQUeNCe \texttt{QuantumRouter}s with 20 single-atom memories at every site, meet-in-the-middle entanglement generation on each arm and entanglement swapping at A, so that A learns no key~\cite{briegel1998,sangouard2011,wehner2018}. Memory parameters follow SeQUeNCe's examples (frequency 2~kHz, efficiency 0.75, coherence time 1.3~s, raw fidelity 0.95, swapping success 0.64 and degradation 0.99) and represent near-term memories, not a specific device. Each link and five end-to-end requests were simulated for 2~s with two seeds, and the delivered pair rate $R_{\mathrm{ent}}$ and fidelity $F$ converted into a BBM92 key rate assuming Werner-state noise, $Q=2(1-F)/3$:
+\begin{equation}
+R_{\mathrm{BBM92}} = \tfrac{1}{2}\, R_{\mathrm{ent}} \left[1 - f_{\mathrm{EC}}H_2(Q) - H_2(Q)\right].
+\label{eq:bbm92}
+\end{equation}
+L1E delivered 866--1394 pairs/s per arm (236--380~bit/s of key), and end-to-end requests with swapping at A 620--929 pairs/s at $F=0.893$, i.e., 62--94~bit/s of key without a trusted node, three to four orders of magnitude less than S2. The rate is limited by the 2-kHz memory cycle; such a hub becomes relevant only when memories reach much higher rates. Started from a worker thread of the web service, SeQUeNCe~1.3.1's Barrett--Kok protocol stopped on an internal timing assertion, so L1E and L1S run each experiment in a separate process.
+
+\vspace{6pt}\noindent\small
+\textbf{Author Contributions:} Conceptualization, I.C. and D.P.; methodology, I.C. and D.P.; software, I.C. and J.B., with generative AI assistance as described in Section~3.9; validation, I.C., D.P. and J.B.; writing---original draft, I.C.; writing---review and editing, D.P. and J.B.; supervision, D.P. All authors have read and agreed to the published version of the manuscript. \textit{[NEDOSTAJE: authors to confirm.]}
+
+\noindent\textbf{Funding:} This work was funded by the European Union -- NextGenerationEU as part of the institutional research project QRO-Route (Optimization of Cryptographic Key Routing in Complex Multi-Domain QKD Networks) of the University of Zagreb, Faculty of Transport and Traffic Sciences.
+
+\noindent\textbf{Institutional Review Board Statement:} Not applicable.
+
+\noindent\textbf{Informed Consent Statement:} Not applicable.
+
+\noindent\textbf{Data Availability Statement:} The source code, Docker configuration, anonymised input topology, outputs and SHA-256 hashes are available at \url{https://github.com/dperakovic/qkd-docker-cityX} and archived at Zenodo (DOI: [NEDOSTAJE]).
+
+\noindent\textbf{Acknowledgments:} The authors used Claude Opus 5.5 (Anthropic) for the purposes described in Section~3.9.
+
+\noindent\textbf{Conflicts of Interest:} I.C. and D.P. are co-founders of ArQus Solutions, which develops QKD network planning software. The authors declare no other conflicts of interest.
+
+
+\normalsize
+\begin{thebibliography}{99}\small
+\bibitem{bb84orig} Bennett, C.H.; Brassard, G. Quantum cryptography: Public key distribution and coin tossing. In \textit{Proceedings of the IEEE International Conference on Computers, Systems and Signal Processing}, Bangalore, India, 1984; pp. 175--179.
+\bibitem{bb84} Bennett, C.H.; Brassard, G. Quantum cryptography: Public key distribution and coin tossing. \textit{Theor. Comput. Sci.} \textbf{2014}, \textit{560}, 7--11. https://doi.org/10.1016/j.tcs.2014.05.025
+\bibitem{scarani2009} Scarani, V.; Bechmann-Pasquinucci, H.; Cerf, N.J.; Du\v{s}ek, M.; L\"utkenhaus, N.; Peev, M. The security of practical quantum key distribution. \textit{Rev. Mod. Phys.} \textbf{2009}, \textit{81}, 1301--1350. https://doi.org/10.1103/RevModPhys.81.1301
+\bibitem{pirandola2020} Pirandola, S.; et al. Advances in quantum cryptography. \textit{Adv. Opt. Photon.} \textbf{2020}, \textit{12}, 1012--1236. https://doi.org/10.1364/AOP.361502
+\bibitem{mehic2020} Mehic, M.; et al. Quantum key distribution: A networking perspective. \textit{ACM Comput. Surv.} \textbf{2020}, \textit{53}(5), 96. https://doi.org/10.1145/3402192
+\bibitem{dervisevic2025} Dervisevic, E.; et al. Quantum key distribution networks -- key management: A survey. \textit{ACM Comput. Surv.} \textbf{2025}, \textit{57}, 257. https://doi.org/10.1145/3730575
+\bibitem{kong2024} Kong, P.Y. Challenges of routing in quantum key distribution networks with trusted nodes for key relaying. \textit{IEEE Commun. Mag.} \textbf{2024}, \textit{62}(7), 124--130. https://doi.org/10.1109/MCOM.023.2300376
+\bibitem{euroqci} European Commission. European Quantum Communication Infrastructure -- EuroQCI. Available online: https://digital-strategy.ec.europa.eu/en/policies/european-quantum-communication-infrastructure-euroqci (accessed on 26 December 2026).
+\bibitem{euroqcipsi} European Commission. \textit{Programme Security Instruction Concerning the European Quantum Communication Infrastructure Initiative (EuroQCI PSI)}, Version 1.0; European Commission: Brussels, Belgium.
+\bibitem{cefeuroqci} European Health and Digital Executive Agency (HaDEA). \textit{Call for Proposals CEF-DIG-2024-EUROQCI---European Quantum Communication Infrastructure}, V1.0; European Commission: Brussels, Belgium, 2024.
+\bibitem{sequence} Wu, X.; et al. SeQUeNCe: A customizable discrete-event simulator of quantum networks. \textit{Quantum Sci. Technol.} \textbf{2021}, \textit{6}, 045027. https://doi.org/10.1088/2058-9565/ac22f6
+\bibitem{qunetsim} DiAdamo, S.; N\"otzel, J.; Zanger, B.; Be\c{s}e, M.M. QuNetSim: A software framework for quantum networks. \textit{IEEE Trans. Quantum Eng.} \textbf{2021}, \textit{2}, 1--12. https://doi.org/10.1109/TQE.2021.3092395
+\bibitem{simqn} Chen, L.; et al. SimQN: A network-layer simulator for the quantum network investigation. \textit{IEEE Netw.} \textbf{2023}, \textit{37}(5), 182--189. https://doi.org/10.1109/MNET.130.2200481
+\bibitem{qkdnetsim} Mehic, M.; Maurhart, O.; Rass, S.; Voznak, M. Implementation of quantum key distribution network simulation module in the network simulator NS-3. \textit{Quantum Inf. Process.} \textbf{2017}, \textit{16}, 253. https://doi.org/10.1007/s11128-017-1702-z
+\bibitem{qkdnetsimplus} Soler, D.; Cillero, I.; Dafonte, C.; Fern\'andez-Veiga, M.; Fern\'andez Vilas, A.; N\'ovoa, F.J. QKDNetSim+: Improvement of the quantum network simulator for NS-3. \textit{SoftwareX} \textbf{2024}, \textit{26}, 101685. https://doi.org/10.1016/j.softx.2024.101685
+\bibitem{netsquid} Coopmans, T.; et al. NetSquid, a NETwork Simulator for QUantum Information using Discrete events. \textit{Commun. Phys.} \textbf{2021}, \textit{4}, 164. https://doi.org/10.1038/s42005-021-00647-8
+\bibitem{quisp} Satoh, R.; et al. QuISP: A quantum internet simulation package. In \textit{Proceedings of the 2022 IEEE International Conference on Quantum Computing and Engineering (QCE)}; IEEE, 2022. https://doi.org/10.1109/QCE53715.2022.00056
+\bibitem{cvitic2024} Cviti\'c, I.; Perakovi\'c, D.; Vladava, J. Systematic analysis of quantum key distribution network simulation tools and platforms. In \textit{Future Access Enablers for Ubiquitous and Intelligent Infrastructures}; LNICST 542; Springer: Cham, 2024; pp. 3--17. https://doi.org/10.1007/978-3-031-50051-0\_1
+\bibitem{cvitic2025multi} Cviti\'c, I.; Perakovi\'c, D.; Vladava, J.; Gavrilovi\'c, K. Multi-tool approach for advanced quantum key distribution network modeling. In \textit{Digital Forensics and Cyber Crime}; LNICST 613; Springer: Cham, 2025; pp. 17--37. https://doi.org/10.1007/978-3-031-89363-6\_2
+\bibitem{bajpai2019} Bajpai, V.; et al. The Dagstuhl beginners guide to reproducibility for experimental networking research. \textit{ACM SIGCOMM Comput. Commun. Rev.} \textbf{2019}, \textit{49}(1), 24--30. https://doi.org/10.1145/3314212.3314217
+\bibitem{chung2025} Chung, J.; Hajdu\v{s}ek, M.; Benchasattabuse, N.; Kolar, A.; Singal, A.; Soon, K.S.; Teramoto, K.; Zang, A.; Kettimuthu, R.; Van Meter, R. Cross-validating quantum network simulators. In \textit{IEEE INFOCOM 2025 -- IEEE Conference on Computer Communications Workshops (INFOCOM WKSHPS)}; IEEE, 2025; pp. 1--6. https://doi.org/10.1109/INFOCOMWKSHPS65812.2025.11152951
+\bibitem{dervisevic2024} Dervisevic, E.; Voznak, M.; Mehic, M. Large-scale quantum key distribution network simulator. \textit{J. Opt. Commun. Netw.} \textbf{2024}, \textit{16}, 449. https://doi.org/10.1364/JOCN.503356
+\bibitem{mehic2025} Mehic, M.; Dervisevic, E.; Burdiak, P.; Lipovac, V.; Fazio, P.; Voznak, M. Emulation of quantum key distribution networks. \textit{IEEE Netw.} \textbf{2025}, \textit{39}, 116--123. https://doi.org/10.1109/MNET.2024.3398404
+\bibitem{merkel2014} Merkel, D. Docker: Lightweight Linux containers for consistent development and deployment. \textit{Linux J.} \textbf{2014}, \textit{2014}(239), 2.
+\bibitem{boettiger2015} Boettiger, C. An introduction to Docker for reproducible research. \textit{ACM SIGOPS Oper. Syst. Rev.} \textbf{2015}, \textit{49}, 71--79. https://doi.org/10.1145/2723872.2723882
+\bibitem{kurtzer2017} Kurtzer, G.M.; Sochat, V.; Bauer, M.W. Singularity: Scientific containers for mobility of compute. \textit{PLoS ONE} \textbf{2017}, \textit{12}, e0177459. https://doi.org/10.1371/journal.pone.0177459
+\bibitem{cvitic2026qr} Cviti\'c, I.; Perakovi\'c, D. End-to-end simulation of quantum-safe network integration with the ArQus platform and its validation against published QKD implementations. \textit{Quantum Rep.} \textbf{2026}, \textit{8}, 134. https://doi.org/10.3390/quantum8040134
+\bibitem{lo2005} Lo, H.-K.; Ma, X.; Chen, K. Decoy state quantum key distribution. \textit{Phys. Rev. Lett.} \textbf{2005}, \textit{94}, 230504. https://doi.org/10.1103/PhysRevLett.94.230504
+\bibitem{gllp} Gottesman, D.; Lo, H.-K.; L\"utkenhaus, N.; Preskill, J. Security of quantum key distribution with imperfect devices. \textit{Quantum Inf. Comput.} \textbf{2004}, \textit{4}, 325--360.
+\bibitem{ma2005} Ma, X.; Qi, B.; Zhao, Y.; Lo, H.-K. Practical decoy state for quantum key distribution. \textit{Phys. Rev. A} \textbf{2005}, \textit{72}, 012326. https://doi.org/10.1103/PhysRevA.72.012326
+\bibitem{tomamichel2012} Tomamichel, M.; Lim, C.C.W.; Gisin, N.; Renner, R. Tight finite-key analysis for quantum cryptography. \textit{Nat. Commun.} \textbf{2012}, \textit{3}, 634. https://doi.org/10.1038/ncomms1631
+\bibitem{lim2014} Lim, C.C.W.; Curty, M.; Walenta, N.; Xu, F.; Zbinden, H. Concise security bounds for practical decoy-state quantum key distribution. \textit{Phys. Rev. A} \textbf{2014}, \textit{89}, 022307. https://doi.org/10.1103/PhysRevA.89.022307
+\bibitem{secoqc} Peev, M.; et al. The SECOQC quantum key distribution network in Vienna. \textit{New J. Phys.} \textbf{2009}, \textit{11}, 075001. https://doi.org/10.1088/1367-2630/11/7/075001
+\bibitem{tokyo} Sasaki, M.; et al. Field test of quantum key distribution in the Tokyo QKD Network. \textit{Opt. Express} \textbf{2011}, \textit{19}, 10387--10409. https://doi.org/10.1364/OE.19.010387
+\bibitem{cambridge} Dynes, J.F.; et al. Cambridge quantum network. \textit{npj Quantum Inf.} \textbf{2019}, \textit{5}, 101. https://doi.org/10.1038/s41534-019-0221-4
+\bibitem{etsi014} ETSI. \textit{Quantum Key Distribution (QKD); Protocol and Data Format of REST-based Key Delivery API}; ETSI GS QKD 014 V1.1.1; ETSI: Sophia Antipolis, France, 2019.
+\bibitem{bbm92} Bennett, C.H.; Brassard, G.; Mermin, N.D. Quantum cryptography without Bell's theorem. \textit{Phys. Rev. Lett.} \textbf{1992}, \textit{68}, 557--559. https://doi.org/10.1103/PhysRevLett.68.557
+\bibitem{ekert1991} Ekert, A.K. Quantum cryptography based on Bell's theorem. \textit{Phys. Rev. Lett.} \textbf{1991}, \textit{67}, 661--663. https://doi.org/10.1103/PhysRevLett.67.661
+\bibitem{ma2007} Ma, X.; Fung, C.-H.F.; Lo, H.-K. Quantum key distribution with entangled photon sources. \textit{Phys. Rev. A} \textbf{2007}, \textit{76}, 012307. https://doi.org/10.1103/PhysRevA.76.012307
+\bibitem{briegel1998} Briegel, H.-J.; D\"ur, W.; Cirac, J.I.; Zoller, P. Quantum repeaters: The role of imperfect local operations in quantum communication. \textit{Phys. Rev. Lett.} \textbf{1998}, \textit{81}, 5932--5935. https://doi.org/10.1103/PhysRevLett.81.5932
+\bibitem{sangouard2011} Sangouard, N.; Simon, C.; de Riedmatten, H.; Gisin, N. Quantum repeaters based on atomic ensembles and linear optics. \textit{Rev. Mod. Phys.} \textbf{2011}, \textit{83}, 33--80. https://doi.org/10.1103/RevModPhys.83.33
+\bibitem{wehner2018} Wehner, S.; Elkouss, D.; Hanson, R. Quantum internet: A vision for the road ahead. \textit{Science} \textbf{2018}, \textit{362}, eaam9288. https://doi.org/10.1126/science.aam9288
+\bibitem{wengerowsky2018} Wengerowsky, S.; Joshi, S.K.; Steinlechner, F.; H\"ubel, H.; Ursin, R. An entanglement-based wavelength-multiplexed quantum communication network. \textit{Nature} \textbf{2018}, \textit{564}, 225--228. https://doi.org/10.1038/s41586-018-0766-y
+\bibitem{joshi2020} Joshi, S.K.; Aktas, D.; Wengerowsky, S.; Lon\v{c}ari\'c, M.; Neumann, S.P.; Liu, B.; Scheidl, T.; Curr\'as Lorenzo, G.; Samec, \v{Z}.; Kling, L.; et al. A trusted node--free eight-user metropolitan quantum communication network. \textit{Sci. Adv.} \textbf{2020}, \textit{6}, eaba0959. https://doi.org/10.1126/sciadv.aba0959
+\bibitem{alleaume2009} Alléaume, R.; Roueff, F.; Diamanti, E.; Lütkenhaus, N. Topological optimization of quantum key distribution networks. \textit{New J. Phys.} \textbf{2009}, \textit{11}, 075002. https://doi.org/10.1088/1367-2630/11/7/075002
+\bibitem{tasdighi2026} Tasdighi, A.; Alléaume, R. Evaluating DV/CV-QKD architectures for SAFE long-term secure storage: A risk model and ILP-based cost optimization approach. \textit{arXiv} \textbf{2026}, arXiv:2607.19010.
+\bibitem{raubitzek2026} Raubitzek, S.; Strasser, W.; Ramacher, S.; Lebeth, T.; Neuhold, A.; Pacher, C. Towards national quantum communication in Europe: Planning and sizing terrestrial QKD networks. \textit{arXiv} \textbf{2026}, arXiv:2604.06764.
+\bibitem{pittaluga2024} Pittaluga, M.; Lo, Y.S.; Brzosko, A.; Woodward, R.I.; Winnel, M.S.; Roger, T.; Dynes, J.F.; Owen, K.A.; Juárez, S.; Rydlichowski, P.; et al. Coherent quantum communications across national scale telecommunication infrastructure. \textit{arXiv} \textbf{2024}, arXiv:2405.11990.
+\bibitem{vanhaagen2026} van Haagen, S.; Ulu, B.; Ozulker, A.; Mahmood, W.; Krelina, M.; Tefek, U.; Durak, K. A highly nondegenerate photon-pair source for detector-matched quantum key distribution. \textit{arXiv} \textbf{2026}, arXiv:2610.41709.
+\bibitem{neumann2022} Neumann, S.P.; Buchner, A.; Bulla, L.; Bohmann, M.; Ursin, R. Continuous entanglement distribution over a transnational 248 km fiber link. \textit{Nat. Commun.} \textbf{2022}, \textit{13}, 6134. https://doi.org/10.1038/s41467-022-33919-0
+\bibitem{neumann2022quantum} Neumann, S.P.; Selimovic, M.; Bohmann, M.; Ursin, R. Experimental entanglement generation for quantum key distribution beyond 1 Gbit/s. \textit{Quantum} \textbf{2022}, \textit{6}, 822. https://doi.org/10.22331/q-2022-09-29-822
+\bibitem{selimovic2026} Selimovi\'c, M.; Solar, R.; Gruner, J.; Mair, S.; Wenzl, M.; Heine, T.; Pivoluska, M.; Ursin, R.; Neumann, S.P. Deployment of entanglement-based QKD in financial infrastructure. \textit{arXiv} \textbf{2026}, arXiv:2607.11252.
+\end{thebibliography}
+\end{document}

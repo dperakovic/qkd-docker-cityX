@@ -1,0 +1,51 @@
+name: qkd-multilayer
+services:
+  sequence:
+    build: ./l1
+    image: qkd-l1-sequence:1.0
+    ports: ["8000:8000"]
+    environment: {DATA_DIR: /data, NEXT_URL: "http://qunetsim:8002/process", AUTORUN: "1"}
+    volumes: [qkd-data:/data, ./shared:/shared:ro]
+    depends_on: [qunetsim]
+  qunetsim:
+    build: ./l2
+    image: qkd-l2-qunetsim:1.0
+    ports: ["8002:8002"]
+    environment: {DATA_DIR: /data, NEXT_URL: "http://simqn:8001/route", VIZ_URL: "http://kms:8005/run"}
+    volumes: [qkd-data:/data, ./shared:/shared:ro]
+    depends_on: [simqn, kms]
+  simqn:
+    build: ./l3
+    image: qkd-l3-simqn:1.0
+    ports: ["8001:8001"]
+    environment: {DATA_DIR: /data, NEXT_URL: "http://qunetsim:8002/relay"}
+    volumes: [qkd-data:/data, ./shared:/shared:ro]
+  sequence-ent:
+    build: ./l1e
+    image: qkd-l1e-sequence-ent:1.0
+    ports: ["8003:8003"]
+    environment: {DATA_DIR: /data, AUTORUN: "1"}
+    volumes: [qkd-data:/data, ./shared:/shared:ro]
+    depends_on: [sequence]
+  sequence-s2:
+    build: ./l1s
+    image: qkd-l1s-bbm92mc:1.0
+    ports: ["8004:8004"]
+    environment: {DATA_DIR: /data, AUTORUN: "1"}
+    volumes: [qkd-data:/data, ./shared:/shared:ro]
+    depends_on: [sequence]
+  kms:
+    build: ./kms
+    image: qkd-kms:1.0
+    ports: ["8005:8005"]
+    environment: {DATA_DIR: /data, NEXT_URL: "http://jupyter:8888/render", KMS_SELF: "http://127.0.0.1:8005"}
+    volumes: [qkd-data:/data, ./shared:/shared:ro]
+    depends_on: [jupyter]
+  jupyter:
+    build: ./viz
+    image: qkd-viz-jupyter:1.0
+    ports: ["8888:8888"]
+    environment: {DATA_DIR: /data, SHARED_DIR: /shared}
+    volumes: [qkd-data:/data, ./shared:/shared:ro]
+volumes:
+  qkd-data: {}

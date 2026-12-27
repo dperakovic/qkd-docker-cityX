@@ -1,0 +1,168 @@
+{
+ "name": "Newly installed dark-fibre network in city X (anonymised)",
+ "note": "Physical star: every fibre route starts at one distribution point P. Arm lengths follow a newly installed metropolitan dark-fibre plant; site names and locations are withheld. Positions are schematic. A separate 12.3-km point-to-point segment of the same plant is identical in both scenarios and omitted.",
+ "nodes": {
+  "P": {
+   "x_km": 0.0,
+   "y_km": 0.0,
+   "role": "fibre distribution point; hosts the entangled-pair source in S2 (untrusted)"
+  },
+  "A": {
+   "x_km": -0.247,
+   "y_km": 0.247,
+   "arm_km": 0.0
+  },
+  "B": {
+   "x_km": 0.0,
+   "y_km": 0.6,
+   "arm_km": 0.6
+  },
+  "C": {
+   "x_km": -1.065,
+   "y_km": 0.0,
+   "arm_km": 1.065
+  },
+  "D": {
+   "x_km": 7.641,
+   "y_km": -4.411,
+   "arm_km": 8.823
+  },
+  "E": {
+   "x_km": 3.06,
+   "y_km": -8.406,
+   "arm_km": 8.946
+  },
+  "F": {
+   "x_km": -9.624,
+   "y_km": -9.624,
+   "arm_km": 13.61
+  }
+ },
+ "arms_km": {
+  "A": 0.0,
+  "B": 0.6,
+  "C": 1.065,
+  "D": 8.823,
+  "E": 8.946,
+  "F": 13.61
+ },
+ "links": [
+  {
+   "u": "A",
+   "v": "B",
+   "length_km": 0.6
+  },
+  {
+   "u": "A",
+   "v": "C",
+   "length_km": 1.065
+  },
+  {
+   "u": "A",
+   "v": "D",
+   "length_km": 8.823
+  },
+  {
+   "u": "A",
+   "v": "E",
+   "length_km": 8.946
+  },
+  {
+   "u": "A",
+   "v": "F",
+   "length_km": 13.61
+  }
+ ],
+ "requests": [
+  [
+   "A",
+   "B"
+  ],
+  [
+   "A",
+   "C"
+  ],
+  [
+   "A",
+   "D"
+  ],
+  [
+   "A",
+   "E"
+  ],
+  [
+   "A",
+   "F"
+  ],
+  [
+   "B",
+   "C"
+  ],
+  [
+   "B",
+   "D"
+  ],
+  [
+   "B",
+   "E"
+  ],
+  [
+   "B",
+   "F"
+  ],
+  [
+   "C",
+   "D"
+  ],
+  [
+   "C",
+   "E"
+  ],
+  [
+   "C",
+   "F"
+  ],
+  [
+   "D",
+   "E"
+  ],
+  [
+   "D",
+   "F"
+  ],
+  [
+   "E",
+   "F"
+  ]
+ ],
+ "s1": {
+  "hub": "A",
+  "protocol": "decoy-state BB84, trusted-node relay via A"
+ },
+ "s2": {
+  "source_site": "P",
+  "protocol": "BBM92, one entangled-pair source, wavelength-multiplexed to all users"
+ },
+ "l1e_requests": [
+  [
+   "B",
+   "C"
+  ],
+  [
+   "C",
+   "E"
+  ],
+  [
+   "B",
+   "F"
+  ],
+  [
+   "D",
+   "E"
+  ],
+  [
+   "D",
+   "F"
+  ]
+ ]
+}

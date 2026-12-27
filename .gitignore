@@ -1,0 +1,10 @@
+rootfs/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.cache/
+runs/T*/
+runs/run*/
+*.aux
+*.log
+!runs/*/*.log

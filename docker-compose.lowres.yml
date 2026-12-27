@@ -1,0 +1,8 @@
+services:
+  sequence: {cpus: 1.0, mem_limit: 2g}
+  qunetsim: {cpus: 1.0, mem_limit: 2g}
+  simqn: {cpus: 1.0, mem_limit: 2g}
+  jupyter: {cpus: 1.0, mem_limit: 2g}
+  sequence-ent: {cpus: 1.0, mem_limit: 2g}
+  sequence-s2: {cpus: 1.0, mem_limit: 2g}
+  kms: {cpus: 1.0, mem_limit: 2g}

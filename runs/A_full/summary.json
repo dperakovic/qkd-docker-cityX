@@ -1,0 +1,265 @@
+{
+ "s1_link_skr_bps": {
+  "A-B": 4009721.9372447706,
+  "A-C": 3953729.6907371185,
+  "A-D": 2977207.5573356356,
+  "A-E": 2965560.2093067006,
+  "A-F": 2484263.829976911
+ },
+ "s1_pair_bps": {
+  "A\u2013B": 801944.3874489542,
+  "A\u2013C": 790745.9381474237,
+  "A\u2013D": 595441.5114671271,
+  "A\u2013E": 593112.0418613402,
+  "A\u2013F": 496852.7659953822,
+  "B\u2013C": 790745.9381474237,
+  "B\u2013D": 595441.5114671271,
+  "B\u2013E": 593112.0418613402,
+  "B\u2013F": 496852.7659953822,
+  "C\u2013D": 595441.5114671271,
+  "C\u2013E": 593112.0418613402,
+  "C\u2013F": 496852.7659953822,
+  "D\u2013E": 593112.0418613402,
+  "D\u2013F": 496852.7659953822,
+  "E\u2013F": 496852.7659953822
+ },
+ "s2_pair_bps": {
+  "A\u2013B": 446893.7046608422,
+  "A\u2013C": 436010.42245561595,
+  "A\u2013D": 326718.6620150575,
+  "A\u2013E": 334071.62648726744,
+  "A\u2013F": 282161.77089183725,
+  "B\u2013C": 425870.32640067267,
+  "B\u2013D": 328348.1633316977,
+  "B\u2013E": 325038.6071098539,
+  "B\u2013F": 266627.9211057975,
+  "C\u2013D": 315782.5336597141,
+  "C\u2013E": 319056.6600052483,
+  "C\u2013F": 265447.49105255055,
+  "D\u2013E": 241964.04093455867,
+  "D\u2013F": 181247.66942199934,
+  "E\u2013F": 186794.6849667495
+ },
+ "s1_analytic_vs_sim_mean_abs_dev": 0.08514368082449608,
+ "configs": [
+  {
+   "config": "S1, SNSPD, 80 MHz",
+   "scenario": "S1",
+   "detector": "snspd",
+   "slot_ns": 12.5,
+   "total_bps": 9026472.795567453,
+   "min_pair_bps": 496852.7659953822,
+   "max_pair_bps": 801944.3874489542,
+   "max_demand_keys_s": 1939.8311171694618,
+   "source": "SeQUeNCe + QuNetSim (simulated)"
+  },
+  {
+   "config": "S1, SNSPD, 1 GHz",
+   "scenario": "S1",
+   "detector": "snspd",
+   "slot_ns": 1.0,
+   "total_bps": 47293555.61133837,
+   "min_pair_bps": 2830760.7804311584,
+   "max_pair_bps": 3733574.054845719,
+   "max_demand_keys_s": 11056.659298559212,
+   "source": "analytical model"
+  },
+  {
+   "config": "S1, InGaAs, 80 MHz",
+   "scenario": "S1",
+   "detector": "ingaas",
+   "slot_ns": 12.5,
+   "total_bps": 164770.26942634894,
+   "min_pair_bps": 10592.528838487497,
+   "max_pair_bps": 11642.145688102191,
+   "max_demand_keys_s": 40.377065775341784,
+   "source": "analytical model"
+  },
+  {
+   "config": "S1, InGaAs, 1 GHz",
+   "scenario": "S1",
+   "detector": "ingaas",
+   "slot_ns": 1.0,
+   "total_bps": 207002.92863477423,
+   "min_pair_bps": 13651.101523540483,
+   "max_pair_bps": 14035.870517897158,
+   "max_demand_keys_s": 52.32461532633001,
+   "source": "analytical model"
+  },
+  {
+   "config": "S2, SNSPD, 0.5 ns",
+   "scenario": "S2",
+   "detector": "snspd",
+   "slot_ns": 0.5,
+   "total_bps": 4682034.284499463,
+   "min_pair_bps": 181247.66942199934,
+   "max_pair_bps": 446893.7046608422,
+   "max_demand_keys_s": 706.9987086796849,
+   "source": "L1S Monte Carlo (simulated)"
+  },
+  {
+   "config": "S2, InGaAs, 1 ns",
+   "scenario": "S2",
+   "detector": "ingaas",
+   "slot_ns": 1.0,
+   "total_bps": 5939.293966501328,
+   "min_pair_bps": 290.8919842365984,
+   "max_pair_bps": 517.9069629175116,
+   "max_demand_keys_s": 0.1362968134242124,
+   "source": "L1S Monte Carlo (simulated)"
+  }
+ ],
+ "s2_meta": {
+  "main": {
+   "tau_ns": 0.5,
+   "pair_rate": 12800000.0
+  },
+  "ingaas": {
+   "tau_ns": 1.0,
+   "pair_rate": 320000.0
+  },
+  "clicks_per_s": {
+   "A": 26689585.0,
+   "B": 26158185.0,
+   "C": 25728630.0,
+   "D": 19495750.0,
+   "E": 19407600.0,
+   "F": 16258465.0
+  },
+  "clicks_per_s_ingaas": {
+   "A": 106362.2,
+   "B": 105237.8,
+   "C": 104088.4,
+   "D": 86404.0,
+   "E": 85893.6,
+   "F": 75721.8
+  }
+ },
+ "kms_max_demand_all_pairs_99pct": {
+  "S1": 1000.0,
+  "S2": 500.0
+ },
+ "kms_api": {
+  "pairs": 15,
+  "keys": 30,
+  "matched": 30
+ },
+ "cost": {
+  "S1, SNSPD, 80 MHz": {
+   "low": {
+    "capex": 506.0,
+    "opex": 47.17100000000001,
+    "tco5": 741.855,
+    "tco5_per_kbps": 0.08218658791774079
+   },
+   "central": {
+    "capex": 989.0,
+    "opex": 105.38,
+    "tco5": 1515.9,
+    "tco5_per_kbps": 0.16793935287152242
+   },
+   "high": {
+    "capex": 1837.5,
+    "opex": 254.698,
+    "tco5": 3110.99,
+    "tco5_per_kbps": 0.3446517892933422
+   }
+  },
+  "S1, InGaAs, 80 MHz": {
+   "low": {
+    "capex": 445.5,
+    "opex": 40.9971,
+    "tco5": 650.4855,
+    "tco5_per_kbps": 3.94783295715106
+   },
+   "central": {
+    "capex": 833.75,
+    "opex": 87.938,
+    "tco5": 1273.44,
+    "tco5_per_kbps": 7.728578732276809
+   },
+   "high": {
+    "capex": 1687.5,
+    "opex": 228.814,
+    "tco5": 2831.5699999999997,
+    "tco5_per_kbps": 17.184957030526007
+   }
+  },
+  "S2, SNSPD, 0.5 ns": {
+   "low": {
+    "capex": 902.0,
+    "opex": 77.42599999999999,
+    "tco5": 1289.1299999999999,
+    "tco5_per_kbps": 0.2753354464463977
+   },
+   "central": {
+    "capex": 1845.75,
+    "opex": 186.78,
+    "tco5": 2779.65,
+    "tco5_per_kbps": 0.5936842472944772
+   },
+   "high": {
+    "capex": 2987.5,
+    "opex": 413.688,
+    "tco5": 5055.9400000000005,
+    "tco5_per_kbps": 1.0798596705578183
+   }
+  },
+  "S2, InGaAs, 1 ns": {
+   "low": {
+    "capex": 341.0,
+    "opex": 25.03652,
+    "tco5": 466.1826,
+    "tco5_per_kbps": 78.49124872911706
+   },
+   "central": {
+    "capex": 638.25,
+    "opex": 56.0256,
+    "tco5": 918.3779999999999,
+    "tco5_per_kbps": 154.62747006290897
+   },
+   "high": {
+    "capex": 1487.5,
+    "opex": 180.0768,
+    "tco5": 2387.884,
+    "tco5_per_kbps": 402.04846122587793
+   }
+  }
+ },
+ "cost_items_central": {
+  "S1, SNSPD, 80 MHz": {
+   "BB84 transmitters": 300,
+   "receiver optics at hub": 100,
+   "SNSPD at hub (one cryostat)": 260,
+   "KMS (all nodes)": 150,
+   "trusted-node protection": 50,
+   "integration and commissioning": 129.0
+  },
+  "S1, InGaAs, 80 MHz": {
+   "BB84 transmitters": 300,
+   "receiver optics at hub": 100,
+   "SPAD units at hub": 125,
+   "KMS (all nodes)": 150,
+   "trusted-node protection": 50,
+   "integration and commissioning": 108.75
+  },
+  "S2, SNSPD, 0.5 ns": {
+   "entangled-pair source": 35,
+   "WDM multiplexing unit": 10,
+   "receiver optics (all users)": 120,
+   "SNSPD per user": 1200,
+   "time tagging and sync": 90,
+   "KMS (all nodes)": 150,
+   "integration and commissioning": 240.75
+  },
+  "S2, InGaAs, 1 ns": {
+   "entangled-pair source": 35,
+   "WDM multiplexing unit": 10,
+   "receiver optics (all users)": 120,
+   "SPAD units per user": 150,
+   "time tagging and sync": 90,
+   "KMS (all nodes)": 150,
+   "integration and commissioning": 83.25
+  }
+ }
+}

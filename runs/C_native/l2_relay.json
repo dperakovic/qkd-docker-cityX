@@ -1,0 +1,374 @@
+{
+ "relay": [
+  {
+   "src": "A",
+   "dst": "B",
+   "path": [
+    "A",
+    "B"
+   ],
+   "hops": 1,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 1280
+  },
+  {
+   "src": "A",
+   "dst": "C",
+   "path": [
+    "A",
+    "C"
+   ],
+   "hops": 1,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 1280
+  },
+  {
+   "src": "A",
+   "dst": "D",
+   "path": [
+    "A",
+    "D"
+   ],
+   "hops": 1,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 1280
+  },
+  {
+   "src": "A",
+   "dst": "E",
+   "path": [
+    "A",
+    "E"
+   ],
+   "hops": 1,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 1280
+  },
+  {
+   "src": "A",
+   "dst": "F",
+   "path": [
+    "A",
+    "F"
+   ],
+   "hops": 1,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 1280
+  },
+  {
+   "src": "B",
+   "dst": "C",
+   "path": [
+    "B",
+    "A",
+    "C"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  },
+  {
+   "src": "B",
+   "dst": "D",
+   "path": [
+    "B",
+    "A",
+    "D"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  },
+  {
+   "src": "B",
+   "dst": "E",
+   "path": [
+    "B",
+    "A",
+    "E"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  },
+  {
+   "src": "B",
+   "dst": "F",
+   "path": [
+    "B",
+    "A",
+    "F"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  },
+  {
+   "src": "C",
+   "dst": "D",
+   "path": [
+    "C",
+    "A",
+    "D"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  },
+  {
+   "src": "C",
+   "dst": "E",
+   "path": [
+    "C",
+    "A",
+    "E"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  },
+  {
+   "src": "C",
+   "dst": "F",
+   "path": [
+    "C",
+    "A",
+    "F"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  },
+  {
+   "src": "D",
+   "dst": "E",
+   "path": [
+    "D",
+    "A",
+    "E"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  },
+  {
+   "src": "D",
+   "dst": "F",
+   "path": [
+    "D",
+    "A",
+    "F"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  },
+  {
+   "src": "E",
+   "dst": "F",
+   "path": [
+    "E",
+    "A",
+    "F"
+   ],
+   "hops": 2,
+   "keys_requested": 5,
+   "keys_verified": 5,
+   "link_key_bits_consumed": 2560
+  }
+ ],
+ "relay_wall_s": 25.2643883228302,
+ "capacity": {
+  "key_rate_aware": [
+   {
+    "src": "A",
+    "dst": "B",
+    "path": [
+     "A",
+     "B"
+    ],
+    "e2e_rate": 801944.3874489542,
+    "length_km": 0.6,
+    "loss_db": 1.12
+   },
+   {
+    "src": "A",
+    "dst": "C",
+    "path": [
+     "A",
+     "C"
+    ],
+    "e2e_rate": 790745.9381474237,
+    "length_km": 1.065,
+    "loss_db": 1.213
+   },
+   {
+    "src": "A",
+    "dst": "D",
+    "path": [
+     "A",
+     "D"
+    ],
+    "e2e_rate": 595441.5114671271,
+    "length_km": 8.823,
+    "loss_db": 2.7646
+   },
+   {
+    "src": "A",
+    "dst": "E",
+    "path": [
+     "A",
+     "E"
+    ],
+    "e2e_rate": 593112.0418613402,
+    "length_km": 8.946,
+    "loss_db": 2.7892
+   },
+   {
+    "src": "A",
+    "dst": "F",
+    "path": [
+     "A",
+     "F"
+    ],
+    "e2e_rate": 496852.7659953822,
+    "length_km": 13.61,
+    "loss_db": 3.722
+   },
+   {
+    "src": "B",
+    "dst": "C",
+    "path": [
+     "B",
+     "A",
+     "C"
+    ],
+    "e2e_rate": 790745.9381474237,
+    "length_km": 1.665,
+    "loss_db": 2.333
+   },
+   {
+    "src": "B",
+    "dst": "D",
+    "path": [
+     "B",
+     "A",
+     "D"
+    ],
+    "e2e_rate": 595441.5114671271,
+    "length_km": 9.423,
+    "loss_db": 3.8846000000000003
+   },
+   {
+    "src": "B",
+    "dst": "E",
+    "path": [
+     "B",
+     "A",
+     "E"
+    ],
+    "e2e_rate": 593112.0418613402,
+    "length_km": 9.546,
+    "loss_db": 3.9092000000000002
+   },
+   {
+    "src": "B",
+    "dst": "F",
+    "path": [
+     "B",
+     "A",
+     "F"
+    ],
+    "e2e_rate": 496852.7659953822,
+    "length_km": 14.209999999999999,
+    "loss_db": 4.8420000000000005
+   },
+   {
+    "src": "C",
+    "dst": "D",
+    "path": [
+     "C",
+     "A",
+     "D"
+    ],
+    "e2e_rate": 595441.5114671271,
+    "length_km": 9.888,
+    "loss_db": 3.9776000000000002
+   },
+   {
+    "src": "C",
+    "dst": "E",
+    "path": [
+     "C",
+     "A",
+     "E"
+    ],
+    "e2e_rate": 593112.0418613402,
+    "length_km": 10.011,
+    "loss_db": 4.0022
+   },
+   {
+    "src": "C",
+    "dst": "F",
+    "path": [
+     "C",
+     "A",
+     "F"
+    ],
+    "e2e_rate": 496852.7659953822,
+    "length_km": 14.674999999999999,
+    "loss_db": 4.9350000000000005
+   },
+   {
+    "src": "D",
+    "dst": "E",
+    "path": [
+     "D",
+     "A",
+     "E"
+    ],
+    "e2e_rate": 593112.0418613402,
+    "length_km": 17.769,
+    "loss_db": 5.553800000000001
+   },
+   {
+    "src": "D",
+    "dst": "F",
+    "path": [
+     "D",
+     "A",
+     "F"
+    ],
+    "e2e_rate": 496852.7659953822,
+    "length_km": 22.433,
+    "loss_db": 6.4866
+   },
+   {
+    "src": "E",
+    "dst": "F",
+    "path": [
+     "E",
+     "A",
+     "F"
+    ],
+    "e2e_rate": 496852.7659953822,
+    "length_km": 22.555999999999997,
+    "loss_db": 6.5112000000000005
+   }
+  ]
+ }
+}

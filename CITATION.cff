@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the article below."
+title: "Containerized multi-layer QKD network simulation: trusted-node BB84 versus one shared entangled-photon source"
+type: software
+authors:
+  - family-names: Cvitić
+    given-names: Ivan
+    orcid: "https://orcid.org/0000-0003-3728-6711"
+    affiliation: "University of Zagreb, Faculty of Transport and Traffic Sciences"
+  - family-names: Peraković
+    given-names: Dragan
+    orcid: "https://orcid.org/0000-0002-0476-9373"
+    affiliation: "University of Zagreb, Faculty of Transport and Traffic Sciences"
+  - family-names: Bošnjak
+    given-names: Josipa
+    affiliation: "University of Zagreb, Faculty of Transport and Traffic Sciences"
+version: "1.0.0"
+license: MIT
+date-released: "2026-12-27"
+keywords: [quantum key distribution, QKD network, trusted node, entangled photons, BBM92, Docker, reproducibility]
+preferred-citation:
+  type: article
+  title: "Trusted-Node BB84 or One Shared Entangled-Photon Source? A Reproducible Containerized Simulation Study for a New Metropolitan Dark-Fibre Plant"
+  authors:
+    - family-names: Cvitić
+      given-names: Ivan
+    - family-names: Peraković
+      given-names: Dragan
+    - family-names: Bošnjak
+      given-names: Josipa
+  journal: "Quantum Reports"
+  year: 2027
+  notes: "Submitted"
